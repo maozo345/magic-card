@@ -2,6 +2,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageCard } from '../types';
+import { playTing } from '../utils/notifySound';
 import { X, Share2, Heart, Volume2, VolumeX, ExternalLink, RefreshCw, ChevronRight, Play, Copy, Check } from 'lucide-react';
 
 const WHATSAPP_NOTIFY_URL =
@@ -133,6 +134,22 @@ export const RevealedMessage: React.FC<RevealedMessageProps> = ({
   const [showShare, setShowShare] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  // Hold-to-2x playback
+  const [isFast, setIsFast] = useState(false);
+  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const startHold = () => {
+    if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+    holdTimerRef.current = setTimeout(() => {
+      if (videoRef.current) videoRef.current.playbackRate = 2;
+      setIsFast(true);
+    }, 250);
+  };
+  const endHold = () => {
+    if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+    if (videoRef.current) videoRef.current.playbackRate = 1;
+    setIsFast(false);
+  };
+
   // Notification state
   const [notifPhase, setNotifPhase] = useState<NotifPhase>('hidden');
   const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -148,6 +165,7 @@ export const RevealedMessage: React.FC<RevealedMessageProps> = ({
 
     bannerTimerRef.current = setTimeout(() => {
       setNotifPhase('banner');
+      playTing();
       bubbleTimerRef.current = setTimeout(() => setNotifPhase('bubble'), 5000);
     }, 26000);
 
@@ -374,7 +392,15 @@ export const RevealedMessage: React.FC<RevealedMessageProps> = ({
       </AnimatePresence>
 
       {/* Video */}
-      <div className="absolute inset-0 z-0 bg-gray-900">
+      <div
+        className="absolute inset-0 z-0 bg-gray-900 select-none"
+        onPointerDown={startHold}
+        onPointerUp={endHold}
+        onPointerLeave={endHold}
+        onPointerCancel={endHold}
+        onContextMenu={(e) => e.preventDefault()}
+        style={{ WebkitTouchCallout: 'none' } as React.CSSProperties}
+      >
         <video
           ref={videoRef}
           src={card.videoUrl}
@@ -386,6 +412,19 @@ export const RevealedMessage: React.FC<RevealedMessageProps> = ({
           webkit-playsinline="true"
           className="w-full h-full object-cover"
         />
+        <AnimatePresence>
+          {isFast && (
+            <motion.div
+              key="fast"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="absolute top-20 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-black/60 text-white text-sm font-semibold pointer-events-none"
+            >
+              2x ▶▶
+            </motion.div>
+          )}
+        </AnimatePresence>
         <div className="absolute top-0 left-0 w-full h-32 bg-gradient-to-b from-black/60 to-transparent pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-full h-[450px] bg-gradient-to-t from-black/95 via-black/70 to-transparent pointer-events-none" />
       </div>

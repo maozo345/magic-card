@@ -6,6 +6,7 @@ import { RevealedMessage } from './components/RevealedMessage';
 import { MessageCard, AppState } from './types';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
+import { unlockAudio } from './utils/notifySound';
 
 const MAGIC_SOUND_URL = "https://assets.mixkit.co/active_storage/sfx/2067/2067-preview.mp3";
 
@@ -30,6 +31,7 @@ const App: React.FC = () => {
   };
 
   const handleDrawCard = () => {
+    unlockAudio();
     playMagicSound();
     setAppState(AppState.SHUFFLING);
     
