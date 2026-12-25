@@ -21,27 +21,34 @@ export const unlockAudio = () => {
   src.start(0);
 };
 
-const note = (c: AudioContext, freq: number, start: number, dur: number, gain: number) => {
-  const osc = c.createOscillator();
+// Bell-like tone: sine fundamental + soft upper partials, fast attack, ringing decay.
+const bell = (c: AudioContext, freq: number, start: number, dur: number, gain: number) => {
+  const partials: [number, number][] = [[1, 1], [2, 0.35], [3, 0.12], [4.2, 0.06]];
   const g = c.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(freq, start);
   g.gain.setValueAtTime(0, start);
-  g.gain.linearRampToValueAtTime(gain, start + 0.008);
+  g.gain.linearRampToValueAtTime(gain, start + 0.004);
   g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-  osc.connect(g);
   g.connect(c.destination);
-  osc.start(start);
-  osc.stop(start + dur + 0.02);
+  partials.forEach(([mult, amp]) => {
+    const osc = c.createOscillator();
+    const pg = c.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq * mult, start);
+    pg.gain.value = amp;
+    osc.connect(pg);
+    pg.connect(g);
+    osc.start(start);
+    osc.stop(start + dur + 0.02);
+  });
 };
 
+// Three quick rising bell notes, like a phone's incoming-text tone.
 export const playTing = () => {
   const c = getCtx();
   if (!c) return;
   if (c.state === 'suspended') c.resume().catch(() => {});
   const t = c.currentTime + 0.02;
-  note(c, 1318.5, t, 0.35, 0.25);        // E6
-  note(c, 2637, t, 0.2, 0.06);           // overtone
-  note(c, 1760, t + 0.11, 0.5, 0.22);    // A6
-  note(c, 3520, t + 0.11, 0.25, 0.05);   // overtone
+  bell(c, 1174.7, t, 0.45, 0.22);         // D6
+  bell(c, 1568.0, t + 0.13, 0.45, 0.22);  // G6
+  bell(c, 2093.0, t + 0.26, 0.8, 0.2);    // C7
 };
